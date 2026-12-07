@@ -54,6 +54,10 @@ extension Certificate {
             case .ed25519:
                 let key = try Curve25519.Signing.PublicKey(rawRepresentation: spki.key.bytes)
                 self.backing = .ed25519(key)
+            case .mlkem768:
+                self.backing = .mlkem(try MLKEMPublicKeyBytes(spkiBytes: spki.key.bytes, variant: .mlkem768))
+            case .mlkem1024:
+                self.backing = .mlkem(try MLKEMPublicKeyBytes(spkiBytes: spki.key.bytes, variant: .mlkem1024))
             default:
                 throw CertificateError.unsupportedPublicKeyAlgorithm(reason: "\(spki.algorithmIdentifier)")
             }
@@ -154,6 +158,9 @@ extension Certificate.PublicKey {
             return rsa.isValidSignature(signature, for: bytes, signatureAlgorithm: signatureAlgorithm)
         case .ed25519(let ed25519):
             return ed25519.isValidSignature(signature, for: bytes, signatureAlgorithm: signatureAlgorithm)
+        case .mlkem:
+            // ML-KEM keys are key-encapsulation keys and can never verify signatures.
+            return false
         }
     }
 
@@ -185,6 +192,9 @@ extension Certificate.PublicKey {
             return rsa.isValidSignature(signature, for: bytes, signatureAlgorithm: signatureAlgorithm)
         case .ed25519(let ed25519):
             return ed25519.isValidSignature(signature, for: bytes, signatureAlgorithm: signatureAlgorithm)
+        case .mlkem:
+            // ML-KEM keys are key-encapsulation keys and can never verify signatures.
+            return false
         }
     }
 }
@@ -209,6 +219,13 @@ extension Certificate.PublicKey: CustomStringConvertible {
             return "RSA\(publicKey.keySizeInBits).PublicKey"
         case .ed25519:
             return "Ed25519.PublicKey"
+        case .mlkem(let backing):
+            switch backing.variant {
+            case .mlkem768:
+                return "MLKEM768.PublicKey"
+            case .mlkem1024:
+                return "MLKEM1024.PublicKey"
+            }
         }
     }
 }
@@ -222,6 +239,7 @@ extension Certificate.PublicKey {
         case p521(Crypto.P521.Signing.PublicKey)
         case rsa(_CryptoExtras._RSA.Signing.PublicKey)
         case ed25519(Curve25519.Signing.PublicKey)
+        case mlkem(MLKEMPublicKeyBytes)
 
         @inlinable
         static func == (lhs: BackingPublicKey, rhs: BackingPublicKey) -> Bool {
@@ -236,6 +254,8 @@ extension Certificate.PublicKey {
                 return l.derRepresentation == r.derRepresentation
             case (.ed25519(let l), .ed25519(let r)):
                 return l.rawRepresentation == r.rawRepresentation
+            case (.mlkem(let l), .mlkem(let r)):
+                return l == r
             default:
                 return false
             }
@@ -259,6 +279,9 @@ extension Certificate.PublicKey {
             case .ed25519(let digest):
                 hasher.combine(4)
                 hasher.combine(digest.rawRepresentation)
+            case .mlkem(let backing):
+                hasher.combine(6)
+                hasher.combine(backing)
             }
         }
     }
@@ -287,6 +310,9 @@ extension SubjectPublicKeyInfo {
         case .ed25519(let ed25519):
             algorithmIdentifier = .ed25519
             key = .init(bytes: ArraySlice(ed25519.rawRepresentation))
+        case .mlkem(let mlkem):
+            algorithmIdentifier = AlgorithmIdentifier(mlkemVariant: mlkem.variant)
+            key = .init(bytes: ArraySlice(mlkem.rawRepresentation))
         }
 
         self.algorithmIdentifier = algorithmIdentifier

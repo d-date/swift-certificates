@@ -213,6 +213,18 @@ extension AlgorithmIdentifier {
         algorithm: .AlgorithmIdentifier.ed25519,
         parameters: nil
     )
+
+    @usableFromInline
+    static let mlkem768 = AlgorithmIdentifier(
+        algorithm: .AlgorithmIdentifier.mlkem768,
+        parameters: nil
+    )
+
+    @usableFromInline
+    static let mlkem1024 = AlgorithmIdentifier(
+        algorithm: .AlgorithmIdentifier.mlkem1024,
+        parameters: nil
+    )
 }
 
 extension AlgorithmIdentifier: CustomStringConvertible {
@@ -249,6 +261,10 @@ extension AlgorithmIdentifier: CustomStringConvertible {
             return "sha512"
         case .ed25519:
             return "ed25519"
+        case .mlkem768:
+            return "mlkem768"
+        case .mlkem1024:
+            return "mlkem1024"
         default:
             return "AlgorithmIdentifier(\(self.algorithm) - \(String(reflecting: self.parameters)))"
         }
@@ -276,6 +292,11 @@ extension ASN1ObjectIdentifier.AlgorithmIdentifier {
     static let sha512: ASN1ObjectIdentifier = [2, 16, 840, 1, 101, 3, 4, 2, 3]
 
     static let ed25519: ASN1ObjectIdentifier = [1, 3, 101, 112]
+
+    // id-alg-ml-kem-768 / id-alg-ml-kem-1024 (RFC 9935)
+    static let mlkem768: ASN1ObjectIdentifier = [2, 16, 840, 1, 101, 3, 4, 4, 2]
+
+    static let mlkem1024: ASN1ObjectIdentifier = [2, 16, 840, 1, 101, 3, 4, 4, 3]
 }
 
 extension AlgorithmIdentifier {
